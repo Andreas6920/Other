@@ -28,8 +28,9 @@ if ($MenuHelperPath -and (Test-Path -LiteralPath $MenuHelperPath)) {
     . ([scriptblock]::Create([string]$MenuHelper))
 }
 $menuItems = @(
-    @{ Name = "Module: Windows-Optimizer"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Module: WinOptimizer"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Module: Windows-Server-Automator"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Windows-Server-Automator/main/Windows-Server-Automator.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Module: BlueHwk"; Action = { irm "https://raw.githubusercontent.com/Andreas6920/BlueHwk/main/BlueHwk.ps1" | iex }; Executed = $false }
     @{ Name = "Module: Network Tools"; Action = {
         $networkMenuPath = if ($ScriptRoot) { Join-Path $ScriptRoot "network\Start-NetworkMenu.ps1" } else { $null }
         if ($networkMenuPath -and (Test-Path -LiteralPath $networkMenuPath)) {
