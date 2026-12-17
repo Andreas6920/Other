@@ -11,7 +11,11 @@ function Show-NumberMenu {
     $separator = '=' * 64
     while ($true) {
         Clear-Host
-        if ($Banner) { Write-Host $Banner.TrimEnd("`r", "`n") -ForegroundColor Cyan }
+        if ($Banner) {
+            Write-Host ''
+            Write-Host $Banner.TrimEnd("`r", "`n") -ForegroundColor Cyan
+            Write-Host ''
+        }
         Write-Host $separator -ForegroundColor Cyan
         if ($Submenu) { Write-Host "  Location : Main Menu > $Submenu" }
         else { Write-Host '  Version  : 1.0' }
@@ -41,6 +45,7 @@ function Show-NumberMenu {
         Write-Host ''
         $backLabel = if ($Submenu) { 'Go back' } else { 'Exit' }
         Write-Host "      [0] $backLabel" -ForegroundColor Yellow
+        Write-Host ''
         Write-Host $separator -ForegroundColor Cyan
         Write-Host ''
 
