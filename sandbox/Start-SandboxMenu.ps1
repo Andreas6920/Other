@@ -1,6 +1,10 @@
 $ErrorActionPreference = 'Stop'
 
-$repoRawRoot = 'https://raw.githubusercontent.com/Andreas6920/Other/main'
+if (-not $RepoRef) {
+    try { $RepoRef = (Invoke-RestMethod -Uri 'https://api.github.com/repos/Andreas6920/Other/git/ref/heads/main' -Headers @{ 'User-Agent' = 'Other-Toolbox' } -ErrorAction Stop).object.sha }
+    catch { $RepoRef = 'main' }
+}
+$repoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/$RepoRef"
 $repoRoot = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { $null }
 $menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-ArrowMenu.ps1' } else { $null }
 if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
@@ -16,7 +20,7 @@ if ($scriptsPath -and (Test-Path -LiteralPath $scriptsPath)) {
         [pscustomobject]@{ Name = $_.Name; ScriptPath = $_.FullName; DownloadUrl = $null }
     }
 } else {
-    $remoteApps = Invoke-RestMethod -Uri 'https://api.github.com/repos/Andreas6920/Other/contents/sandbox/scripts?ref=main' -Headers @{ 'User-Agent' = 'Other-Sandbox-Menu' } -ErrorAction Stop
+    $remoteApps = Invoke-RestMethod -Uri "https://api.github.com/repos/Andreas6920/Other/contents/sandbox/scripts?ref=$RepoRef" -Headers @{ 'User-Agent' = 'Other-Sandbox-Menu' } -ErrorAction Stop
     $appScripts = @(
         foreach ($remoteApp in $remoteApps) {
             if ($remoteApp.type -eq 'file' -and $remoteApp.name -match '^(Install|Enable)-.+\.ps1$') {

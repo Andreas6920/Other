@@ -13,7 +13,22 @@ if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     
 $ScriptRoot = $PSScriptRoot
-$RepoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/main"
+
+# raw.githubusercontent.com caches branch URLs for up to 5 minutes; commit URLs are always current.
+if (-not $OtherToolboxRefreshed) {
+    try { $RepoRef = (Invoke-RestMethod -Uri 'https://api.github.com/repos/Andreas6920/Other/git/ref/heads/main' -Headers @{ 'User-Agent' = 'Other-Toolbox' } -ErrorAction Stop).object.sha }
+    catch { $RepoRef = 'main' }
+}
+$RepoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/$RepoRef"
+
+# The launcher URL itself may be cached, so remote runs restart from the current commit.
+if (-not $ScriptRoot -and -not $OtherToolboxRefreshed -and $RepoRef -ne 'main') {
+    $OtherToolboxRefreshed = $true
+    try { Invoke-Expression ([string](Invoke-RestMethod "$RepoRawRoot/start.ps1")) }
+    finally { Remove-Variable OtherToolboxRefreshed -ErrorAction SilentlyContinue }
+    return
+}
+
 $mainMenuBannerPath = if ($ScriptRoot) { Join-Path $ScriptRoot "functions\ascii-toolbox.txt" } else { $null }
 if ($mainMenuBannerPath -and (Test-Path -LiteralPath $mainMenuBannerPath)) {
     $mainMenuBanner = Get-Content -LiteralPath $mainMenuBannerPath -Raw
@@ -67,19 +82,19 @@ $menuItems = @(
             Invoke-Expression (Invoke-RestMethod "$RepoRawRoot/scripts/Get-WindowsISO.ps1")
         }
     }; Executed = $false }
-    @{ Name = "Activate Microsoft Office"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Get-ActivatedOffice.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Name = "Activate Windows"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Get-ActivatedWindows.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Activate Microsoft Office"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedOffice.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Activate Windows"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedWindows.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Install Microsoft Office 2016 Professional Retail"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression; Install-App -Name Office }; Executed = $false }
-    @{ Name = "Install Zero Tier"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Name = "Install WizTree"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Install-WizTree.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Name = "Install Driver Installer"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/main/scripts/SDI-Tool.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Install Zero Tier"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Install WizTree"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-WizTree.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Install Driver Installer"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/SDI-Tool.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Install SpotX (Spotify)"; Action = { iex "& { $(iwr -useb 'https://raw.githubusercontent.com/SpotX-Official/spotx-official.github.io/main/run.ps1') } -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -start_spoti -new_theme -adsections_off -lyrics_stat spotify" }; Executed = $false }
-    @{ Name = "Install Tron Script"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/main/scripts/TronScript.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Install Tron Script"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/TronScript.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Deployment Script (Office, Chrome, 7zip, VLC)"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-general.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Deployment Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-project.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Printer Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/print_project/refs/heads/main/print-module.psm1" | Invoke-Expression; Install-Printer -Alle -NavisionPrinter }; Executed = $false }
-    @{ Name = "Delete digital footprint"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Remove-Traces.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Name = "PC info"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Other/refs/heads/main/scripts/Get-PCInfo.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "Delete digital footprint"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Remove-Traces.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Name = "PC info"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-PCInfo.ps1" | Invoke-Expression }; Executed = $false }
     @{ Name = "Exit"; Action = {}; Executed = $false }
 )
 

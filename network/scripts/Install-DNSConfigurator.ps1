@@ -1,7 +1,11 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
-$repoRawRoot = 'https://raw.githubusercontent.com/Andreas6920/Other/main'
+if (-not $RepoRef) {
+    try { $RepoRef = (Invoke-RestMethod -Uri 'https://api.github.com/repos/Andreas6920/Other/git/ref/heads/main' -Headers @{ 'User-Agent' = 'Other-Toolbox' } -ErrorAction Stop).object.sha }
+    catch { $RepoRef = 'main' }
+}
+$repoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/$RepoRef"
 $repoRoot = if ($PSScriptRoot) { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) } else { $null }
 $menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-ArrowMenu.ps1' } else { $null }
 if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
