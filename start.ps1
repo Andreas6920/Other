@@ -39,7 +39,7 @@ if (-not $ScriptRoot -and -not $OtherToolboxRefreshed -and $RepoRef -ne 'main') 
 
 $mainMenuBannerPath = if ($ScriptRoot) { Join-Path $ScriptRoot "functions\ascii-toolbox.txt" } else { $null }
 if ($mainMenuBannerPath -and (Test-Path -LiteralPath $mainMenuBannerPath)) {
-    $mainMenuBanner = Get-Content -LiteralPath $mainMenuBannerPath -Raw
+    $mainMenuBanner = Get-Content -LiteralPath $mainMenuBannerPath -Raw -Encoding UTF8
 } else {
     $mainMenuBanner = Invoke-RestMethod "$RepoRawRoot/functions/ascii-toolbox.txt"
 }

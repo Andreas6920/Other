@@ -14,7 +14,7 @@ if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
     . ([scriptblock]::Create([string]$menuHelper))
 }
 $bannerPath = if ($repoRoot) { Join-Path $repoRoot 'functions\ascii-toolbox.txt' } else { $null }
-$menuBanner = if ($bannerPath -and (Test-Path -LiteralPath $bannerPath)) { Get-Content -LiteralPath $bannerPath -Raw } else { [string](Invoke-RestMethod "$repoRawRoot/functions/ascii-toolbox.txt") }
+$menuBanner = if ($bannerPath -and (Test-Path -LiteralPath $bannerPath)) { Get-Content -LiteralPath $bannerPath -Raw -Encoding UTF8 } else { [string](Invoke-RestMethod "$repoRawRoot/functions/ascii-toolbox.txt") }
 
 # DNS Configurator is its own menu, so returning from it should not trigger an extra pause.
 $menuItems = @(
