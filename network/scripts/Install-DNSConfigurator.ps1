@@ -94,12 +94,11 @@ function Write-NetworkConfiguration {
         [string[]]$DnsServers
     )
 
-    Write-Host 'Network Configuration:' -ForegroundColor Cyan
-    Write-Host ("  - Interface: {0}" -f $Interface)
-    Write-Host ("  - IP: {0}" -f $IPAddress)
-    Write-Host ("  - Gateway: {0}" -f $Gateway)
-    Write-Host '  - DNS: ' -NoNewline -ForegroundColor Cyan
-    Write-Host $(if ($DnsServers) { $DnsServers -join ', ' } else { 'Automatic (DHCP)' })
+    Write-Host '  Network Configuration' -ForegroundColor Cyan
+    Write-Host "      Interface : $Interface"
+    Write-Host "      IP        : $IPAddress"
+    Write-Host "      Gateway   : $Gateway"
+    Write-Host "      DNS       : $(if ($DnsServers) { $DnsServers -join ', ' } else { 'Automatic (DHCP)' })"
 }
 
 $dnsOptions = @(
@@ -113,12 +112,11 @@ Import-MenuState -MenuItems $dnsOptions -Menu 'DNS' -Exclusive
 
 while ($true) {
     $menuHeader = {
-        Write-Host 'Network Configuration:' -ForegroundColor Cyan
-        Write-Host ("  - Interface: {0}" -f $nic)
-        Write-Host ("  - IP: {0}" -f $ipAddress)
-        Write-Host ("  - Gateway: {0}" -f $gateway)
-        Write-Host '  - DNS: ' -NoNewline -ForegroundColor Cyan
-        Write-Host $(if ($currentDnsServers) { $currentDnsServers -join ', ' } else { 'Automatic (DHCP)' })
+        Write-Host '  Network Configuration' -ForegroundColor Cyan
+        Write-Host "      Interface : $nic"
+        Write-Host "      IP        : $ipAddress"
+        Write-Host "      Gateway   : $gateway"
+        Write-Host "      DNS       : $(if ($currentDnsServers) { $currentDnsServers -join ', ' } else { 'Automatic (DHCP)' })"
     }.GetNewClosure()
 
     $selectedOption = Show-NumberMenu -MenuItems $dnsOptions -Banner $menuBanner -Submenu 'Network Tools > DNS Configurator' -Header $menuHeader
@@ -174,6 +172,6 @@ while ($true) {
     Clear-Host
     Write-NetworkConfiguration -Interface $nic -IPAddress $ipAddress -Gateway $gateway -DnsServers $currentDnsServers
     Write-Host ''
-    Write-Host ("DNS updated successfully: {0}" -f ($selectedOption.ServerAddresses -join ', ')) -ForegroundColor Green
+    Write-Host ("  DNS updated successfully: {0}" -f ($selectedOption.ServerAddresses -join ', ')) -ForegroundColor Green
     Start-Sleep -Seconds 2
 }
