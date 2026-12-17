@@ -1,13 +1,5 @@
 $ErrorActionPreference = 'Stop'
 
-$sandboxUser = [Security.Principal.WindowsIdentity]::GetCurrent().Name.Split('\')[-1]
-if ($sandboxUser -ne 'WDAGUtilityAccount') {
-    Write-Warning 'This menu is intended to run inside Windows Sandbox. It does not create an isolated Sandbox session.'
-    Write-Warning 'Any tools you select will modify this computer, not a separate Sandbox.'
-    $confirmation = Read-Host 'Type YES to open the tools on this computer, or press Enter to return'
-    if ($confirmation -cne 'YES') { return }
-}
-
 $repoRawRoot = 'https://raw.githubusercontent.com/Andreas6920/Other/main'
 $repoRoot = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { $null }
 $menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-ArrowMenu.ps1' } else { $null }
