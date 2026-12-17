@@ -18,14 +18,14 @@ if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
 
 $scriptsPath = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'scripts' } else { $null }
 if ($scriptsPath -and (Test-Path -LiteralPath $scriptsPath)) {
-    $appScripts = Get-ChildItem -LiteralPath $scriptsPath -Filter 'Install-*.ps1' -File | Sort-Object Name | ForEach-Object {
+    $appScripts = Get-ChildItem -LiteralPath $scriptsPath -Filter '*.ps1' -File | Where-Object { $_.Name -match '^(Install|Enable)-.+\.ps1$' } | Sort-Object Name | ForEach-Object {
         [pscustomobject]@{ Name = $_.Name; ScriptPath = $_.FullName; DownloadUrl = $null }
     }
 } else {
     $remoteApps = Invoke-RestMethod -Uri 'https://api.github.com/repos/Andreas6920/Other/contents/sandbox/scripts?ref=main' -Headers @{ 'User-Agent' = 'Other-Sandbox-Menu' } -ErrorAction Stop
     $appScripts = @(
         foreach ($remoteApp in $remoteApps) {
-            if ($remoteApp.type -eq 'file' -and $remoteApp.name -like 'Install-*.ps1') {
+            if ($remoteApp.type -eq 'file' -and $remoteApp.name -match '^(Install|Enable)-.+\.ps1$') {
                 [pscustomobject]@{
                     Name = [string]$remoteApp.name
                     ScriptPath = $null
@@ -35,12 +35,16 @@ if ($scriptsPath -and (Test-Path -LiteralPath $scriptsPath)) {
         }
     )
 }
-if (-not $appScripts) { throw 'No Install-*.ps1 scripts were found in the Sandbox scripts folder.' }
+if (-not $appScripts) { throw 'No Install-*.ps1 or Enable-*.ps1 scripts were found in the Sandbox scripts folder.' }
 
 $menuItems = @(
     foreach ($appScript in $appScripts) {
         $scriptName = $appScript.Name
-        $displayName = if ($scriptName -eq 'Install-WindowsStore.ps1') {
+        $displayName = if ($scriptName -eq 'Enable-ICMP.ps1') {
+            'Enable Ping'
+        } elseif ($scriptName -eq 'Enable-RDP.ps1') {
+            'Enable RDP'
+        } elseif ($scriptName -eq 'Install-WindowsStore.ps1') {
             'Install Windows Store'
         } else {
             [IO.Path]::GetFileNameWithoutExtension($scriptName) -creplace '^Install-', '' -creplace '(?<=[a-z0-9])(?=[A-Z])', ' '
