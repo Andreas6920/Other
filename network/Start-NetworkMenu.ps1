@@ -21,7 +21,7 @@ $menuItems = @(
     @{ Key = '1'; Section = 'Diagnostics'; Name = 'Speed-Test'; Script = 'Install-Speed-Test.ps1'; Executed = $false }
     @{ Key = '2'; Section = 'Diagnostics'; Name = 'Nirsoft IP Scanner'; Script = 'Install-NirsoftIPScanner.ps1'; Executed = $false }
     @{ Key = '3'; Section = 'Diagnostics'; Name = 'Wireshark'; Script = 'Install-Wireshark.ps1'; Executed = $false }
-    @{ Key = '10'; Section = 'Configuration & Repair'; Name = 'DNS Configurator'; Script = 'Install-DNSConfigurator.ps1'; Executed = $false; SkipPause = $true }
+    @{ Key = '10'; Section = 'Configuration & Repair'; Name = 'DNS Configurator'; Script = 'Install-DNSConfigurator.ps1'; Executed = $false; SkipPause = $true; NoMark = $true }
     @{ Key = '11'; Section = 'Configuration & Repair'; Name = 'Complete Internet Repair'; Script = 'Install-CompleteInternetRepair.ps1'; Executed = $false }
 )
 Import-MenuState -MenuItems $menuItems -Menu 'Network'
@@ -52,7 +52,7 @@ while ($true) {
     finally {
         if ($tempScript) { Remove-Item -LiteralPath $tempScript -Force -ErrorAction SilentlyContinue }
     }
-    if (-not $failed) {
+    if (-not $failed -and -not $selectedItem.NoMark) {
         $selectedItem.Executed = $true
         Save-MenuState -Item $selectedItem -Menu 'Network'
     }

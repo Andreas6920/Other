@@ -51,9 +51,9 @@ if ($MenuHelperPath -and (Test-Path -LiteralPath $MenuHelperPath)) {
     . ([scriptblock]::Create([string]$MenuHelper))
 }
 $menuItems = @(
-    @{ Key = '1'; Section = 'Modules'; Name = "WinOptimizer"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '2'; Section = 'Modules'; Name = "Windows-Server-Automator"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Windows-Server-Automator/main/Windows-Server-Automator.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '3'; Section = 'Modules'; Name = "BlueHwk"; Action = { irm "https://raw.githubusercontent.com/Andreas6920/BlueHwk/main/BlueHwk.ps1" | iex }; Executed = $false; SkipPause = $true }
+    @{ Key = '1'; Section = 'Modules'; Name = "WinOptimizer"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression }; Executed = $false; NoMark = $true }
+    @{ Key = '2'; Section = 'Modules'; Name = "Windows-Server-Automator"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/Windows-Server-Automator/main/Windows-Server-Automator.ps1" | Invoke-Expression }; Executed = $false; NoMark = $true }
+    @{ Key = '3'; Section = 'Modules'; Name = "BlueHwk"; Action = { irm "https://raw.githubusercontent.com/Andreas6920/BlueHwk/main/BlueHwk.ps1" | iex }; Executed = $false; SkipPause = $true; NoMark = $true }
     @{ Key = '4'; Section = 'Modules'; Name = "Network Tools"; Action = {
         $networkMenuPath = if ($ScriptRoot) { Join-Path $ScriptRoot "network\Start-NetworkMenu.ps1" } else { $null }
         if ($networkMenuPath -and (Test-Path -LiteralPath $networkMenuPath)) {
@@ -67,7 +67,7 @@ $menuItems = @(
                 Remove-Item -LiteralPath $tempNetworkMenuScript -Force -ErrorAction SilentlyContinue
             }
         }
-    }; Executed = $false; SkipPause = $true }
+    }; Executed = $false; SkipPause = $true; NoMark = $true }
     @{ Key = '5'; Section = 'Modules'; Name = "Windows Sandbox Tools"; Action = {
         $sandboxMenuPath = if ($ScriptRoot) { Join-Path $ScriptRoot "sandbox\Start-SandboxMenu.ps1" } else { $null }
         if ($sandboxMenuPath -and (Test-Path -LiteralPath $sandboxMenuPath)) {
@@ -81,7 +81,7 @@ $menuItems = @(
                 Remove-Item -LiteralPath $tempMenuScript -Force -ErrorAction SilentlyContinue
             }
         }
-    }; Executed = $false; SkipPause = $true }
+    }; Executed = $false; SkipPause = $true; NoMark = $true }
     @{ Key = '11'; Section = 'Windows & Office'; Name = "Download Windows"; Action = {
         $isoScriptPath = if ($ScriptRoot) { Join-Path $ScriptRoot "scripts\Get-WindowsISO.ps1" } else { $null }
         if ($isoScriptPath -and (Test-Path -LiteralPath $isoScriptPath)) {
@@ -123,8 +123,10 @@ while ($true) {
 
     # Delete digital footprint wipes the saved state, so it must not write it back.
     if ($succeeded) {
-        $selectedItem.Executed = $true
-        if (-not $selectedItem.SkipState) { Save-MenuState -Item $selectedItem -Menu 'Main' }
+        if (-not $selectedItem.NoMark) {
+            $selectedItem.Executed = $true
+            if (-not $selectedItem.SkipState) { Save-MenuState -Item $selectedItem -Menu 'Main' }
+        }
         # Leave the user at a prompt in the location the action set, e.g. a freshly downloaded repository.
         if ($selectedItem.ExitOnSuccess) {
             Write-Host "`nToolbox closed. Current location: $((Get-Location).Path)" -ForegroundColor Green

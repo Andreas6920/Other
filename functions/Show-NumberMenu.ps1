@@ -63,21 +63,28 @@ function Show-NumberMenu {
 }
 
 # Executed marks are stored per user in HKCU so they survive reboots; value names are '<Menu>/<item name>'.
+# Items with NoMark (menus/modules rather than scripts) are never marked.
 function Import-MenuState {
     param(
         [Parameter(Mandatory)]
         [array]$MenuItems,
         [Parameter(Mandatory)]
-        [string]$Menu
+        [string]$Menu,
+        [switch]$Exclusive
     )
 
     $stateKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Andreas6920\Other\Executed')
     if (-not $stateKey) { return }
     try {
-        $savedNames = $stateKey.GetValueNames()
-        foreach ($item in $MenuItems) {
-            if ("$Menu/$($item.Name)" -in $savedNames) { $item.Executed = $true }
-        }
+        $saved = @(
+            foreach ($item in $MenuItems) {
+                $savedAt = $stateKey.GetValue("$Menu/$($item.Name)")
+                if ($savedAt -and -not $item.NoMark) { [pscustomobject]@{ Item = $item; SavedAt = [string]$savedAt } }
+            }
+        )
+        # Exclusive menus (e.g. DNS) only mark the most recent choice.
+        if ($Exclusive) { $saved = @($saved | Sort-Object SavedAt | Select-Object -Last 1) }
+        foreach ($entry in $saved) { $entry.Item.Executed = $true }
     }
     finally { $stateKey.Dispose() }
 }
@@ -87,10 +94,18 @@ function Save-MenuState {
         [Parameter(Mandatory)]
         [hashtable]$Item,
         [Parameter(Mandatory)]
-        [string]$Menu
+        [string]$Menu,
+        [switch]$Exclusive
     )
 
     $stateKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Andreas6920\Other\Executed')
-    try { $stateKey.SetValue("$Menu/$($Item.Name)", (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')) }
+    try {
+        if ($Exclusive) {
+            foreach ($valueName in $stateKey.GetValueNames()) {
+                if ($valueName.StartsWith("$Menu/", [System.StringComparison]::OrdinalIgnoreCase)) { $stateKey.DeleteValue($valueName) }
+            }
+        }
+        $stateKey.SetValue("$Menu/$($Item.Name)", (Get-Date -Format 'yyyy-MM-dd HH:mm:ss'))
+    }
     finally { $stateKey.Dispose() }
 }

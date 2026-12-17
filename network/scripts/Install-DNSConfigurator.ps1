@@ -109,7 +109,7 @@ $dnsOptions = @(
     @{ Key = '4'; Section = 'DNS Providers'; Name = 'Google'; ServerAddresses = @('8.8.8.8', '8.8.4.4'); Executed = $false }
     @{ Key = '5'; Section = 'DNS Providers'; Name = 'Quad9'; ServerAddresses = @('9.9.9.9', '149.112.112.112'); Executed = $false }
 )
-Import-MenuState -MenuItems $dnsOptions -Menu 'DNS'
+Import-MenuState -MenuItems $dnsOptions -Menu 'DNS' -Exclusive
 
 while ($true) {
     $menuHeader = {
@@ -168,8 +168,9 @@ while ($true) {
             ForEach-Object { $_.ServerAddresses } |
             Where-Object { $_ }
     )
+    foreach ($option in $dnsOptions) { $option.Executed = $false }
     $selectedOption.Executed = $true
-    Save-MenuState -Item $selectedOption -Menu 'DNS'
+    Save-MenuState -Item $selectedOption -Menu 'DNS' -Exclusive
     Clear-Host
     Write-NetworkConfiguration -Interface $nic -IPAddress $ipAddress -Gateway $gateway -DnsServers $currentDnsServers
     Write-Host ''
