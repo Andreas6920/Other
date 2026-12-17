@@ -121,7 +121,7 @@ while ($true) {
         Write-Host $(if ($currentDnsServers) { $currentDnsServers -join ', ' } else { 'Automatic (DHCP)' })
     }.GetNewClosure()
 
-    $selectedOption = Show-NumberMenu -MenuItems $dnsOptions -Banner $menuBanner -Submenu 'DNS Configurator' -Header $menuHeader
+    $selectedOption = Show-NumberMenu -MenuItems $dnsOptions -Banner $menuBanner -Submenu 'Network Tools > DNS Configurator' -Header $menuHeader
     if (-not $selectedOption) {
         break
     }

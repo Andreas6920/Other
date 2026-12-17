@@ -8,6 +8,8 @@ function Show-NumberMenu {
     )
 
     # Re-display the menu until the user picks a listed number; [0] returns $null to the caller.
+    $separator = '=' * 60
+    $location = if ($Submenu) { "Main menu > $Submenu" } else { 'Main menu' }
     while ($true) {
         Clear-Host
         if ($Banner) {
@@ -15,9 +17,10 @@ function Show-NumberMenu {
             Write-Host $Banner.TrimEnd("`r", "`n") -ForegroundColor Cyan
             Write-Host ''
         }
-        if ($Submenu) { Write-Host "Submenu: $Submenu" }
+        Write-Host "Location: $location"
         Write-Host 'Version 1.0'
         Write-Host 'Creator: Andreas6920 | https://github.com/Andreas6920/'
+        Write-Host $separator -ForegroundColor Cyan
         Write-Host ''
 
         if ($Header) {
@@ -42,6 +45,8 @@ function Show-NumberMenu {
         Write-Host ''
         $backLabel = if ($Submenu) { 'Go back' } else { 'Exit' }
         Write-Host "      [0] $backLabel" -ForegroundColor Yellow
+        Write-Host ''
+        Write-Host $separator -ForegroundColor Cyan
         Write-Host ''
 
         $selection = ([string](Read-Host 'Select an option')).Trim()
