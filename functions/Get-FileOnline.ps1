@@ -70,18 +70,18 @@ function Get-FileOnline {
         'ProgramData' { $env:ProgramData }}
 
     if ([string]::IsNullOrWhiteSpace($BasePath) -or -not (Test-Path -LiteralPath $BasePath)) {
-        throw "Kunne ikke resolve Location '$Location' til en gyldig sti. Resolved BasePath: '$BasePath'"
+        throw "Could not resolve Location '$Location' to a valid path. Resolved BasePath: '$BasePath'"
     }
 
     # Build download folder: <BasePath>\<FileNameWithoutExtension>\
     $SafeFileName = [IO.Path]::GetFileName($FileName)
     if ([string]::IsNullOrWhiteSpace($SafeFileName)) {
-        throw "FileName er ikke gyldigt: '$FileName'"
+        throw "FileName is not valid: '$FileName'"
     }
 
     $FolderName = [IO.Path]::GetFileNameWithoutExtension($SafeFileName)
     if ([string]::IsNullOrWhiteSpace($FolderName)) {
-        throw "Kunne ikke udlede mappenavn fra FileName: '$FileName'"
+        throw "Could not derive a folder name from FileName: '$FileName'"
     }
 
     $DownloadFolder  = Join-Path -Path $BasePath -ChildPath $FolderName
@@ -92,7 +92,7 @@ function Get-FileOnline {
         $Uri = [Uri]$Link
         if ($Uri.Scheme -notin @('http','https')) { throw }
     } catch {
-        throw "Link er ikke en gyldig http/https URL: '$Link'"
+        throw "Link is not a valid http/https URL: '$Link'"
     }
 
     # Link validation
@@ -118,7 +118,7 @@ function Get-FileOnline {
     }
 
     if (-not (Test-HttpLink -TestLink $Link)) {
-        throw "Link validering fejlede. URL svarer ikke med succes status (200-299): '$Link'"
+        throw "Link validation failed. The URL did not respond with a success status (200-299): '$Link'"
     }
 
     # Create folder
@@ -137,22 +137,22 @@ function Get-FileOnline {
             }
             'BitsTransfer' {
                 if (-not (Get-Command Start-BitsTransfer -ErrorAction SilentlyContinue)) {
-                    throw "Start-BitsTransfer er ikke tilgængelig."
+                    throw "Start-BitsTransfer is not available."
                 }
                 Start-BitsTransfer -Source $Link -Destination $DestinationPath
             }
             'Curl' {
                 $curl = Get-Command curl.exe -ErrorAction SilentlyContinue
-                if (-not $curl) { throw "curl.exe findes ikke." }
+                if (-not $curl) { throw "curl.exe was not found." }
 
                 & $curl.Source -L --fail -o $DestinationPath $Link | Out-Null
                 if ($LASTEXITCODE -ne 0) {
-                    throw "curl fejlede med exitcode $LASTEXITCODE"
+                    throw "curl failed with exit code $LASTEXITCODE"
                 }
             }
         }
     } catch {
-        throw "Download fejlede via metode '$Method'. Fejl: $($_.Exception.Message)"
+        throw "Download failed using method '$Method'. Error: $($_.Exception.Message)"
     }
     
     # Output

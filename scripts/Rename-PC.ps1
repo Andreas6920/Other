@@ -50,7 +50,7 @@ function Rename-PC {
         $parts = $Name.Trim() -split "\s+"
 
         if ($parts.Count -lt 2) {
-            throw "Rename-PC: -Name skal indeholde mindst fornavn og efternavn, fx 'Johanne Severinsen'."
+            throw "Rename-PC: -Name must contain at least a first name and a last name, e.g. 'Johanne Severinsen'."
         }
 
         $Forename = $parts[0]
@@ -61,7 +61,7 @@ function Rename-PC {
     $LastnameNorm = Normalize-NamePart -Value $Lastname
 
     if ([string]::IsNullOrWhiteSpace($ForenameNorm) -or [string]::IsNullOrWhiteSpace($LastnameNorm)) {
-        throw "Rename-PC: Fornavn og efternavn må ikke være tomme efter normalisering."
+        throw "Rename-PC: First name and last name must not be empty after normalization."
     }
 
     # COMPUTER NAME

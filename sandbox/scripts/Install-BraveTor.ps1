@@ -78,5 +78,5 @@ if ($foundPath) {
     Write-Host "Arguments: $($newShortcut.Arguments)"
     Write-Host "Scriptet er færdigt"
 } else {
-    Write-Host "Kunne ikke oprette genvej, da installationen tilsyneladende fejlede."
+    Write-Host "Could not create the shortcut because the installation appears to have failed."
 }

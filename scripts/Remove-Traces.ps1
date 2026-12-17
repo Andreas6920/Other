@@ -129,7 +129,7 @@ $LogsOther = @(
 $Cleaners = $LogsWindows + $LogsChrome + $LogsEdge + $LogsIExplorer + $LogsBrave + $LogsFirefox + $LogsLibreWolf + $LogsOther
 
 $ErrorActionPreference = 'Stop'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $UserAgent = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64)'
 
 # Grab link from official website that includes portable.zip
@@ -137,7 +137,7 @@ $Html = Invoke-WebRequest -Uri $DownloadPage -UseBasicParsing -Headers @{ 'User-
 $RelativeUrl = ($Html.Links | Where-Object { $_.href -match 'portable\.zip' } | Select-Object -First 1).href
 
 if (-not $RelativeUrl) {
-    throw "Kunne ikke finde et download-link til BleachBit portable på siden."
+    throw "Could not find a BleachBit portable download link on the page."
 }
 
 if ($RelativeUrl -match 'file=([^&]+)') {
@@ -164,7 +164,7 @@ finally {
 # Validate ZIP signature ('PK')
 $Bytes = [System.IO.File]::ReadAllBytes($zipFile)
 if ($Bytes.Length -lt 4 -or $Bytes[0] -ne 0x50 -or $Bytes[1] -ne 0x4B) {
-    throw "Den hentede fil fra $FileUrl er ikke en gyldig ZIP-fil."
+    throw "The file downloaded from $FileUrl is not a valid ZIP file."
 }
 
 # Extract folder to temp subfolder
@@ -182,7 +182,7 @@ if ($exe) {
     }
 }
 else {
-    Write-Warning "Kunne ikke finde bleachbit_console.exe i den udpakkede mappe."
+    Write-Warning "Could not find bleachbit_console.exe in the extracted folder."
 }
 
 # Cleanup temporary files

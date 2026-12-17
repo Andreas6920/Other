@@ -5,7 +5,7 @@ function Install-WizTree {
     $tempPath = [System.IO.Path]::GetTempPath()
     $desktopPath = [Environment]::GetFolderPath('Desktop')
 
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
     $html = Invoke-WebRequest -Uri $downloadPage -UseBasicParsing
     $fileUrl = ($html.Links | Where-Object { $_.href -match 'portable\.zip$' } | Select-Object -First 1).href
     if (-not $fileUrl) { throw 'Could not find the WizTree portable download link.' }

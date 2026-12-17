@@ -10,7 +10,15 @@ if (-not ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdent
     Set-ExecutionPolicy -Scope Process Unrestricted -Force
 
 # TLS upgrade
-    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    # Some download hosts (e.g. MajorGeeks' file servers) only accept TLS 1.3, which Windows supports from build 20348.
+    $tlsProtocols = [Net.SecurityProtocolType]::Tls12
+    if ([Environment]::OSVersion.Version.Build -ge 20348 -and [enum]::GetNames([Net.SecurityProtocolType]) -contains 'Tls13') {
+        $tlsProtocols = $tlsProtocols -bor [Net.SecurityProtocolType]::Tls13
+    }
+    [Net.ServicePointManager]::SecurityProtocol = $tlsProtocols
+
+# English error messages
+    [Threading.Thread]::CurrentThread.CurrentUICulture = 'en-US'
     
 $ScriptRoot = $PSScriptRoot
 
@@ -74,7 +82,7 @@ $menuItems = @(
             }
         }
     }; Executed = $false; SkipPause = $true }
-    @{ Key = '10'; Section = 'Windows & Office'; Name = "Download Windows"; Action = {
+    @{ Key = '11'; Section = 'Windows & Office'; Name = "Download Windows"; Action = {
         $isoScriptPath = if ($ScriptRoot) { Join-Path $ScriptRoot "scripts\Get-WindowsISO.ps1" } else { $null }
         if ($isoScriptPath -and (Test-Path -LiteralPath $isoScriptPath)) {
             & $isoScriptPath
@@ -82,14 +90,14 @@ $menuItems = @(
             Invoke-Expression (Invoke-RestMethod "$RepoRawRoot/scripts/Get-WindowsISO.ps1")
         }
     }; Executed = $false }
-    @{ Key = '11'; Section = 'Windows & Office'; Name = "Activate Windows"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedWindows.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '12'; Section = 'Windows & Office'; Name = "Activate Microsoft Office"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedOffice.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '13'; Section = 'Windows & Office'; Name = "Install Office 2016 Professional Retail"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression; Install-App -Name Office }; Executed = $false }
-    @{ Key = '20'; Section = 'Installers'; Name = "Zero Tier"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '21'; Section = 'Installers'; Name = "WizTree"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-WizTree.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '22'; Section = 'Installers'; Name = "Driver Installer"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/SDI-Tool.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '23'; Section = 'Installers'; Name = "SpotX (Spotify)"; Action = { iex "& { $(iwr -useb 'https://raw.githubusercontent.com/SpotX-Official/spotx-official.github.io/main/run.ps1') } -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -start_spoti -new_theme -adsections_off -lyrics_stat spotify" }; Executed = $false }
-    @{ Key = '24'; Section = 'Installers'; Name = "Tron Script"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/TronScript.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '12'; Section = 'Windows & Office'; Name = "Install Office"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression; Install-App -Name Office }; Executed = $false }
+    @{ Key = '13'; Section = 'Windows & Office'; Name = "Activate Windows"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedWindows.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '14'; Section = 'Windows & Office'; Name = "Activate Office"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedOffice.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '20'; Section = 'Installers'; Name = "Install ZeroTier"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '21'; Section = 'Installers'; Name = "Install WizTree"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-WizTree.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '22'; Section = 'Installers'; Name = "Install Snappy Driver"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/SDI-Tool.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '23'; Section = 'Installers'; Name = "Install SpotX (Spotify)"; Action = { iex "& { $(iwr -useb 'https://raw.githubusercontent.com/SpotX-Official/spotx-official.github.io/main/run.ps1') } -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -start_spoti -new_theme -adsections_off -lyrics_stat spotify" }; Executed = $false }
+    @{ Key = '24'; Section = 'Installers'; Name = "Install Tron Malware Removal Tool"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/TronScript.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '30'; Section = 'Deployment'; Name = "Deployment Script (Office, Chrome, 7zip, VLC)"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-general.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '31'; Section = 'Deployment'; Name = "Deployment Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-project.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '32'; Section = 'Deployment'; Name = "Printer Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/print_project/refs/heads/main/print-module.psm1" | Invoke-Expression; Install-Printer -Alle -NavisionPrinter }; Executed = $false }
