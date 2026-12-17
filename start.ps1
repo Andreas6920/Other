@@ -93,9 +93,10 @@ $menuItems = @(
     @{ Key = '30'; Section = 'Deployment'; Name = "Deployment Script (Office, Chrome, 7zip, VLC)"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-general.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '31'; Section = 'Deployment'; Name = "Deployment Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-project.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '32'; Section = 'Deployment'; Name = "Printer Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/print_project/refs/heads/main/print-module.psm1" | Invoke-Expression; Install-Printer -Alle -NavisionPrinter }; Executed = $false }
-    @{ Key = '40'; Section = 'Utilities'; Name = "Delete digital footprint"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Remove-Traces.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '40'; Section = 'Utilities'; Name = "Delete digital footprint"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Remove-Traces.ps1" | Invoke-Expression }; Executed = $false; SkipState = $true }
     @{ Key = '41'; Section = 'Utilities'; Name = "PC info"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-PCInfo.ps1" | Invoke-Expression }; Executed = $false }
 )
+Import-MenuState -MenuItems $menuItems -Menu 'Main'
 
 while ($true) {
     $selectedItem = Show-NumberMenu -MenuItems $menuItems -Banner $mainMenuBanner
@@ -104,10 +105,20 @@ while ($true) {
     Clear-Host
     Write-Host "Executing selection: $($selectedItem.Name)" -ForegroundColor DarkGray
     Write-Host "----------------------------------------"
-    & $selectedItem.Action
-    $selectedItem.Executed = $true
+    $succeeded = $false
+    try {
+        & $selectedItem.Action
+        $succeeded = $true
+    }
+    catch { Write-Host $_ -ForegroundColor Red }
 
-    if (-not $selectedItem.SkipPause) {
+    # Delete digital footprint wipes the saved state, so it must not write it back.
+    if ($succeeded) {
+        $selectedItem.Executed = $true
+        if (-not $selectedItem.SkipState) { Save-MenuState -Item $selectedItem -Menu 'Main' }
+    }
+
+    if (-not $succeeded -or -not $selectedItem.SkipPause) {
         Write-Host "`nPress any key to continue..." -ForegroundColor Gray
         $null = $Host.UI.RawUI.ReadKey("NoEcho,IncludeKeyDown")
     }

@@ -55,6 +55,12 @@ Get-ChildItem $userRoot -Force | ForEach-Object {
     }
 }
 
+# Delete the toolbox's saved menu history
+Write-Host "  - Deleting toolbox menu history:" -ForegroundColor Yellow
+Remove-Item -LiteralPath 'HKCU:\Software\Andreas6920\Other' -Recurse -Force -ErrorAction SilentlyContinue
+$vendorKey = Get-Item -LiteralPath 'HKCU:\Software\Andreas6920' -ErrorAction SilentlyContinue
+if ($vendorKey -and $vendorKey.SubKeyCount -eq 0 -and $vendorKey.ValueCount -eq 0) { Remove-Item -LiteralPath $vendorKey.PSPath -Force -ErrorAction SilentlyContinue }
+
 
 # Delete logs
 

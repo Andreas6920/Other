@@ -55,3 +55,36 @@ function Show-NumberMenu {
         $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
     }
 }
+
+# Executed marks are stored per user in HKCU so they survive reboots; value names are '<Menu>/<item name>'.
+function Import-MenuState {
+    param(
+        [Parameter(Mandatory)]
+        [array]$MenuItems,
+        [Parameter(Mandatory)]
+        [string]$Menu
+    )
+
+    $stateKey = [Microsoft.Win32.Registry]::CurrentUser.OpenSubKey('Software\Andreas6920\Other\Executed')
+    if (-not $stateKey) { return }
+    try {
+        $savedNames = $stateKey.GetValueNames()
+        foreach ($item in $MenuItems) {
+            if ("$Menu/$($item.Name)" -in $savedNames) { $item.Executed = $true }
+        }
+    }
+    finally { $stateKey.Dispose() }
+}
+
+function Save-MenuState {
+    param(
+        [Parameter(Mandatory)]
+        [hashtable]$Item,
+        [Parameter(Mandatory)]
+        [string]$Menu
+    )
+
+    $stateKey = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Software\Andreas6920\Other\Executed')
+    try { $stateKey.SetValue("$Menu/$($Item.Name)", (Get-Date -Format 'yyyy-MM-dd HH:mm:ss')) }
+    finally { $stateKey.Dispose() }
+}

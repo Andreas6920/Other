@@ -24,6 +24,7 @@ $menuItems = @(
     @{ Key = '12'; Section = 'Applications'; Name = 'Windows Store'; Script = 'Install-WindowsStore.ps1'; Executed = $false }
     @{ Key = '13'; Section = 'Applications'; Name = 'Winget'; Script = 'Install-Winget.ps1'; Executed = $false }
 )
+Import-MenuState -MenuItems $menuItems -Menu 'Sandbox'
 
 while ($true) {
     $selectedItem = Show-NumberMenu -MenuItems $menuItems -Banner $menuBanner -Submenu 'Windows Sandbox Tools'
@@ -34,6 +35,7 @@ while ($true) {
     Write-Host '----------------------------------------'
     $localScript = if ($PSScriptRoot) { Join-Path $PSScriptRoot "scripts\$($selectedItem.Script)" } else { $null }
     $tempScript = $null
+    $failed = $false
     try {
         if ($localScript -and (Test-Path -LiteralPath $localScript)) {
             & $localScript
@@ -43,11 +45,17 @@ while ($true) {
             & $tempScript
         }
     }
-    catch { Write-Host $_ -ForegroundColor Red }
+    catch {
+        Write-Host $_ -ForegroundColor Red
+        $failed = $true
+    }
     finally {
         if ($tempScript) { Remove-Item -LiteralPath $tempScript -Force -ErrorAction SilentlyContinue }
     }
-    $selectedItem.Executed = $true
+    if (-not $failed) {
+        $selectedItem.Executed = $true
+        Save-MenuState -Item $selectedItem -Menu 'Sandbox'
+    }
 
     Write-Host "`nPress any key to continue..." -ForegroundColor Gray
     $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')

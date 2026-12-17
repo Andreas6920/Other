@@ -24,6 +24,7 @@ $menuItems = @(
     @{ Key = '10'; Section = 'Configuration & Repair'; Name = 'DNS Configurator'; Script = 'Install-DNSConfigurator.ps1'; Executed = $false; SkipPause = $true }
     @{ Key = '11'; Section = 'Configuration & Repair'; Name = 'Complete Internet Repair'; Script = 'Install-CompleteInternetRepair.ps1'; Executed = $false }
 )
+Import-MenuState -MenuItems $menuItems -Menu 'Network'
 
 while ($true) {
     $selectedItem = Show-NumberMenu -MenuItems $menuItems -Banner $menuBanner -Submenu 'Network Tools'
@@ -51,7 +52,10 @@ while ($true) {
     finally {
         if ($tempScript) { Remove-Item -LiteralPath $tempScript -Force -ErrorAction SilentlyContinue }
     }
-    $selectedItem.Executed = $true
+    if (-not $failed) {
+        $selectedItem.Executed = $true
+        Save-MenuState -Item $selectedItem -Menu 'Network'
+    }
 
     if ($failed -or -not $selectedItem.SkipPause) {
         Write-Host "`nPress any key to continue..." -ForegroundColor Gray
