@@ -93,12 +93,12 @@ $menuItems = @(
     @{ Key = '12'; Section = 'Windows & Office'; Name = "Install Office"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/WinOptimizer/main/Winoptimizer.ps1" | Invoke-Expression; Install-App -Name Office }; Executed = $false }
     @{ Key = '13'; Section = 'Windows & Office'; Name = "Activate Windows"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedWindows.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '14'; Section = 'Windows & Office'; Name = "Activate Office"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Get-ActivatedOffice.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '20'; Section = 'Installers'; Name = "Install ZeroTier"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '20'; Section = 'Installers'; Name = "Install GitHub Repository"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-GitHubRepository.ps1" | Invoke-Expression }; Executed = $false; ExitOnSuccess = $true }
     @{ Key = '21'; Section = 'Installers'; Name = "Install WizTree"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-WizTree.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '22'; Section = 'Installers'; Name = "Install Snappy Driver"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/SDI-Tool.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '23'; Section = 'Installers'; Name = "Install SpotX (Spotify)"; Action = { iex "& { $(iwr -useb 'https://raw.githubusercontent.com/SpotX-Official/spotx-official.github.io/main/run.ps1') } -confirm_uninstall_ms_spoti -confirm_spoti_recomended_over -podcasts_off -block_update_on -start_spoti -new_theme -adsections_off -lyrics_stat spotify" }; Executed = $false }
     @{ Key = '24'; Section = 'Installers'; Name = "Install Tron Malware Removal Tool"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/TronScript.ps1" | Invoke-Expression }; Executed = $false }
-    @{ Key = '25'; Section = 'Installers'; Name = "Install GitHub Repository"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-GitHubRepository.ps1" | Invoke-Expression }; Executed = $false }
+    @{ Key = '25'; Section = 'Installers'; Name = "Install ZeroTier"; Action = { Invoke-RestMethod "$RepoRawRoot/scripts/Install-ZeroTier.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '30'; Section = 'Deployment'; Name = "Deployment Script (Office, Chrome, 7zip, VLC)"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-general.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '31'; Section = 'Deployment'; Name = "Deployment Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/deploy-project/refs/heads/main/deployment-project.ps1" | Invoke-Expression }; Executed = $false }
     @{ Key = '32'; Section = 'Deployment'; Name = "Printer Script, Project"; Action = { Invoke-RestMethod "https://raw.githubusercontent.com/Andreas6920/print_project/refs/heads/main/print-module.psm1" | Invoke-Expression; Install-Printer -Alle -NavisionPrinter }; Executed = $false }
@@ -125,6 +125,11 @@ while ($true) {
     if ($succeeded) {
         $selectedItem.Executed = $true
         if (-not $selectedItem.SkipState) { Save-MenuState -Item $selectedItem -Menu 'Main' }
+        # Leave the user at a prompt in the location the action set, e.g. a freshly downloaded repository.
+        if ($selectedItem.ExitOnSuccess) {
+            Write-Host "`nToolbox closed. Current location: $((Get-Location).Path)" -ForegroundColor Green
+            break
+        }
     }
 
     if (-not $succeeded -or -not $selectedItem.SkipPause) {

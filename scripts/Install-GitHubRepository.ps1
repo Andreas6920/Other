@@ -67,6 +67,7 @@ function Install-GitHubRepository {
 
         Move-Item -LiteralPath $readyPath -Destination $destinationPath
         Write-Host "Repository extracted to: $destinationPath"
+        Set-Location -LiteralPath $destinationPath
     }
     finally {
         if (Test-Path -LiteralPath $workingPath) {
