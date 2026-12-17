@@ -7,13 +7,15 @@ if (-not $RepoRef) {
 }
 $repoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/$RepoRef"
 $repoRoot = if ($PSScriptRoot) { Split-Path -Parent (Split-Path -Parent $PSScriptRoot) } else { $null }
-$menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-ArrowMenu.ps1' } else { $null }
+$menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-NumberMenu.ps1' } else { $null }
 if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
     . $menuHelperPath
 } else {
-    $menuHelper = Invoke-RestMethod -Uri "$repoRawRoot/functions/Show-ArrowMenu.ps1" -ErrorAction Stop
+    $menuHelper = Invoke-RestMethod -Uri "$repoRawRoot/functions/Show-NumberMenu.ps1" -ErrorAction Stop
     . ([scriptblock]::Create([string]$menuHelper))
 }
+$bannerPath = if ($repoRoot) { Join-Path $repoRoot 'functions\ascii-toolbox.txt' } else { $null }
+$menuBanner = if ($bannerPath -and (Test-Path -LiteralPath $bannerPath)) { Get-Content -LiteralPath $bannerPath -Raw } else { [string](Invoke-RestMethod -Uri "$repoRawRoot/functions/ascii-toolbox.txt" -ErrorAction Stop) }
 
 $isAdministrator = ([Security.Principal.WindowsPrincipal] [Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole(
     [Security.Principal.WindowsBuiltInRole]::Administrator
@@ -101,12 +103,11 @@ function Write-NetworkConfiguration {
 }
 
 $dnsOptions = @(
-    @{ Name = 'Cloudflare + Google'; ServerAddresses = @('1.1.1.1', '8.8.8.8'); Executed = $false }
-    @{ Name = 'Cloudflare'; ServerAddresses = @('1.1.1.1', '1.0.0.1'); Executed = $false }
-    @{ Name = 'Cloudflare Kids'; ServerAddresses = @('1.1.1.3', '1.0.0.3'); Executed = $false }
-    @{ Name = 'Google'; ServerAddresses = @('8.8.8.8', '8.8.4.4'); Executed = $false }
-    @{ Name = 'Quad9'; ServerAddresses = @('9.9.9.9', '149.112.112.112'); Executed = $false }
-    @{ Name = 'Return'; ServerAddresses = $null; Executed = $false }
+    @{ Key = '1'; Section = 'DNS Providers'; Name = 'Cloudflare + Google'; ServerAddresses = @('1.1.1.1', '8.8.8.8'); Executed = $false }
+    @{ Key = '2'; Section = 'DNS Providers'; Name = 'Cloudflare'; ServerAddresses = @('1.1.1.1', '1.0.0.1'); Executed = $false }
+    @{ Key = '3'; Section = 'DNS Providers'; Name = 'Cloudflare Kids'; ServerAddresses = @('1.1.1.3', '1.0.0.3'); Executed = $false }
+    @{ Key = '4'; Section = 'DNS Providers'; Name = 'Google'; ServerAddresses = @('8.8.8.8', '8.8.4.4'); Executed = $false }
+    @{ Key = '5'; Section = 'DNS Providers'; Name = 'Quad9'; ServerAddresses = @('9.9.9.9', '149.112.112.112'); Executed = $false }
 )
 
 while ($true) {
@@ -119,9 +120,8 @@ while ($true) {
         Write-Host $(if ($currentDnsServers) { $currentDnsServers -join ', ' } else { 'Automatic (DHCP)' })
     }.GetNewClosure()
 
-    $selectionIndex = Show-ArrowMenu -Title 'Choose a DNS configuration' -MenuItems $dnsOptions -Header $menuHeader -Separator
-    $selectedOption = $dnsOptions[$selectionIndex]
-    if ($selectedOption.Name -eq 'Return') {
+    $selectedOption = Show-NumberMenu -MenuItems $dnsOptions -Banner $menuBanner -Submenu 'DNS Configurator' -Header $menuHeader
+    if (-not $selectedOption) {
         break
     }
 

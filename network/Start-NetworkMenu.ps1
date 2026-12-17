@@ -6,82 +6,55 @@ if (-not $RepoRef) {
 }
 $repoRawRoot = "https://raw.githubusercontent.com/Andreas6920/Other/$RepoRef"
 $repoRoot = if ($PSScriptRoot) { Split-Path -Parent $PSScriptRoot } else { $null }
-$menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-ArrowMenu.ps1' } else { $null }
+$menuHelperPath = if ($repoRoot) { Join-Path $repoRoot 'functions\Show-NumberMenu.ps1' } else { $null }
 if ($menuHelperPath -and (Test-Path -LiteralPath $menuHelperPath)) {
     . $menuHelperPath
 } else {
-    $menuHelper = Invoke-RestMethod "$repoRawRoot/functions/Show-ArrowMenu.ps1"
+    $menuHelper = Invoke-RestMethod "$repoRawRoot/functions/Show-NumberMenu.ps1"
     . ([scriptblock]::Create([string]$menuHelper))
 }
+$bannerPath = if ($repoRoot) { Join-Path $repoRoot 'functions\ascii-toolbox.txt' } else { $null }
+$menuBanner = if ($bannerPath -and (Test-Path -LiteralPath $bannerPath)) { Get-Content -LiteralPath $bannerPath -Raw } else { [string](Invoke-RestMethod "$repoRawRoot/functions/ascii-toolbox.txt") }
 
-$scriptsPath = if ($PSScriptRoot) { Join-Path $PSScriptRoot 'scripts' } else { $null }
-if ($scriptsPath -and (Test-Path -LiteralPath $scriptsPath)) {
-    $appScripts = Get-ChildItem -LiteralPath $scriptsPath -Filter 'Install-*.ps1' -File | Sort-Object Name | ForEach-Object {
-        [pscustomobject]@{ Name = $_.Name; ScriptPath = $_.FullName; DownloadUrl = $null }
-    }
-} else {
-    # Fetch script metadata when the menu is running from a temporary copy via the remote launcher.
-    $remoteApps = Invoke-RestMethod -Uri "https://api.github.com/repos/Andreas6920/Other/contents/network/scripts?ref=$RepoRef" -Headers @{ 'User-Agent' = 'Other-Network-Menu' } -ErrorAction Stop
-    $appScripts = @(
-        foreach ($remoteApp in $remoteApps) {
-            if ($remoteApp.type -eq 'file' -and $remoteApp.name -like 'Install-*.ps1') {
-                [pscustomobject]@{
-                    Name = [string]$remoteApp.name
-                    ScriptPath = $null
-                    DownloadUrl = [string]$remoteApp.download_url
-                }
-            }
-        }
-    )
-}
-if (-not $appScripts) { throw 'No Install-*.ps1 scripts were found in the Network Tools scripts folder.' }
-
+# DNS Configurator is its own menu, so returning from it should not trigger an extra pause.
 $menuItems = @(
-    foreach ($appScript in $appScripts) {
-        $scriptName = $appScript.Name
-        $displayName = if ($scriptName -eq 'Install-NirsoftIPScanner.ps1') {
-            'Nirsoft IP Scanner'
-        } elseif ($scriptName -eq 'Install-Speed-Test.ps1') {
-            'Speed-Test'
-        } elseif ($scriptName -eq 'Install-DNSConfigurator.ps1') {
-            'DNS Configurator'
-        } else {
-            [IO.Path]::GetFileNameWithoutExtension($scriptName) -creplace '^Install-', '' -creplace '(?<=[a-z0-9])(?=[A-Z])', ' '
-        }
-        @{
-            Name = $displayName
-            ScriptPath = $appScript.ScriptPath
-            DownloadUrl = $appScript.DownloadUrl
-            Executed = $false
-        }
-    }
-    @{ Name = 'Return'; Action = {}; Executed = $false }
+    @{ Key = '1'; Section = 'Diagnostics'; Name = 'Speed-Test'; Script = 'Install-Speed-Test.ps1'; Executed = $false }
+    @{ Key = '2'; Section = 'Diagnostics'; Name = 'Nirsoft IP Scanner'; Script = 'Install-NirsoftIPScanner.ps1'; Executed = $false }
+    @{ Key = '3'; Section = 'Diagnostics'; Name = 'Wireshark'; Script = 'Install-Wireshark.ps1'; Executed = $false }
+    @{ Key = '10'; Section = 'Configuration & Repair'; Name = 'DNS Configurator'; Script = 'Install-DNSConfigurator.ps1'; Executed = $false; SkipPause = $true }
+    @{ Key = '11'; Section = 'Configuration & Repair'; Name = 'Complete Internet Repair'; Script = 'Install-CompleteInternetRepair.ps1'; Executed = $false }
 )
 
 while ($true) {
-    $selectionIndex = Show-ArrowMenu -Title 'Network Tools' -MenuItems $menuItems
-    $selectedItem = $menuItems[$selectionIndex]
-    if ($selectedItem.Name -eq 'Return') { break }
+    $selectedItem = Show-NumberMenu -MenuItems $menuItems -Banner $menuBanner -Submenu 'Network Tools'
+    if (-not $selectedItem) { break }
 
     Clear-Host
     Write-Host "Running $($selectedItem.Name)" -ForegroundColor DarkGray
     Write-Host '----------------------------------------'
+    $localScript = if ($PSScriptRoot) { Join-Path $PSScriptRoot "scripts\$($selectedItem.Script)" } else { $null }
     $tempScript = $null
+    $failed = $false
     try {
-        if ($selectedItem.DownloadUrl) {
-            $tempScript = Join-Path ([IO.Path]::GetTempPath()) ("{0}-{1}.ps1" -f $selectedItem.Name.Replace(' ', ''), [guid]::NewGuid().ToString('N'))
-            Invoke-WebRequest -Uri ([string]$selectedItem.DownloadUrl) -OutFile $tempScript -UseBasicParsing -ErrorAction Stop
-            & $tempScript
+        if ($localScript -and (Test-Path -LiteralPath $localScript)) {
+            & $localScript
         } else {
-            & $selectedItem.ScriptPath
+            $tempScript = Join-Path ([IO.Path]::GetTempPath()) ("{0}-{1}.ps1" -f [IO.Path]::GetFileNameWithoutExtension($selectedItem.Script), [guid]::NewGuid().ToString('N'))
+            Invoke-WebRequest -Uri "$repoRawRoot/network/scripts/$($selectedItem.Script)" -OutFile $tempScript -UseBasicParsing -ErrorAction Stop
+            & $tempScript
         }
     }
-    catch { Write-Host $_ -ForegroundColor Red }
+    catch {
+        Write-Host $_ -ForegroundColor Red
+        $failed = $true
+    }
     finally {
         if ($tempScript) { Remove-Item -LiteralPath $tempScript -Force -ErrorAction SilentlyContinue }
     }
     $selectedItem.Executed = $true
 
-    Write-Host "`nPress any key to return to the menu..." -ForegroundColor Gray
-    $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    if ($failed -or -not $selectedItem.SkipPause) {
+        Write-Host "`nPress any key to continue..." -ForegroundColor Gray
+        $null = $Host.UI.RawUI.ReadKey('NoEcho,IncludeKeyDown')
+    }
 }
